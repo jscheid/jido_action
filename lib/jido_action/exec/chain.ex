@@ -18,6 +18,7 @@ defmodule Jido.Exec.Chain do
   """
 
   alias Jido.Action.Error
+  alias Jido.Action.Result
   alias Jido.Exec
   alias Jido.Exec.Supervisors
 
@@ -50,6 +51,10 @@ defmodule Jido.Exec.Chain do
   - `{:error, error}` if any action in the chain fails.
   - `{:interrupted, result}` if the chain was interrupted, containing the last successful result.
   - `Task.t()` if the `:async` option is set to `true`.
+
+  If an action in the chain returns `{:ok, %Jido.Action.Result{}}`, only the `data`
+  field is merged into the accumulated params for the next step. The `effects` and
+  `content` fields are not forwarded through the chain.
   """
   @spec chain([chain_action()], map(), keyword()) :: chain_result()
   def chain(actions, initial_params \\ %{}, opts \\ []) do
@@ -136,6 +141,9 @@ defmodule Jido.Exec.Chain do
           {:cont, ok_t()} | {:halt, chain_result()}
   defp run_action(action, params, context, opts) do
     case Exec.run(action, params, context, opts) do
+      {:ok, %Result{data: data}} when is_map(data) ->
+        {:cont, {:ok, Map.merge(params, data)}}
+
       {:ok, result} when is_map(result) ->
         {:cont, {:ok, Map.merge(params, result)}}
 

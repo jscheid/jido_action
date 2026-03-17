@@ -9,6 +9,7 @@ defmodule Jido.Exec.Compensation do
   use Private
 
   alias Jido.Action.Error
+  alias Jido.Action.Result
   alias Jido.Exec.Supervisors
   alias Jido.Exec.Telemetry
 
@@ -20,6 +21,7 @@ defmodule Jido.Exec.Compensation do
   @type run_opts :: [timeout: non_neg_integer()]
   @type exec_result ::
           {:ok, map()}
+          | {:ok, Result.t()}
           | {:ok, map(), any()}
           | {:error, Exception.t()}
           | {:error, Exception.t(), any()}
@@ -74,6 +76,9 @@ defmodule Jido.Exec.Compensation do
 
   - `{:error, compensated_error}` or `{:error, compensated_error, directive}` if compensation was attempted
   - `{:error, original_error}` or `{:error, original_error, directive}` if compensation is disabled
+
+  If the `on_error` callback returns `{:ok, %Jido.Action.Result{}}`, the `data` field is
+  extracted and used the same as a plain `{:ok, map()}`.
   """
   @spec handle_error(
           action(),
@@ -247,6 +252,10 @@ defmodule Jido.Exec.Compensation do
     end
 
     @spec build_compensation_error(any(), Exception.t()) :: Exception.t()
+    defp build_compensation_error({:ok, %Result{data: comp_result}}, original_error) do
+      build_compensation_error({:ok, comp_result}, original_error)
+    end
+
     defp build_compensation_error({:ok, comp_result}, original_error) do
       # Extract fields that should be at the top level of the details
       {top_level_fields, remaining_fields} =

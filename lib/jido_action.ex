@@ -142,6 +142,18 @@ defmodule Jido.Action do
 
   See `Jido.Exec` documentation for more details on action-based testing.
 
+  ## Structured Results
+
+  Actions can return `{:ok, %Jido.Action.Result{}}` instead of `{:ok, map()}` when they need
+  to carry LLM-facing content (images, files) alongside state data. The `Result` struct separates
+  output into three channels:
+
+  - `data` — validated result map, applied to agent state
+  - `effects` — state operations processed by the effect policy
+  - `content` — LLM-facing content blocks (`Jido.Action.ContentPart`)
+
+  See `Jido.Action.Result` and `Jido.Action.ContentPart` for details.
+
   ## Parameter and Output Validation
 
   > **Note on Validation:** The validation process for Actions is intentionally open.
@@ -535,10 +547,13 @@ defmodule Jido.Action do
 
   - `{:ok, result}` where `result` is a map containing the action's output.
   - `{:ok, result, extras}` where `result` is a map and `extras` is additional data (e.g., directives).
+  - `{:ok, %Jido.Action.Result{}}` — a structured result with separate `data`, `effects`,
+    and `content` channels. Use when the action needs to return LLM-facing content alongside
+    state data. See `Jido.Action.Result` and `Jido.Action.ContentPart`.
   - `{:error, reason}` where `reason` describes why the action failed.
   """
   @callback run(params :: map(), context :: map()) ::
-              {:ok, map()} | {:ok, map(), any()} | {:error, any()}
+              {:ok, map()} | {:ok, map(), any()} | {:ok, Jido.Action.Result.t()} | {:error, any()}
 
   @doc """
   Called before parameter validation.

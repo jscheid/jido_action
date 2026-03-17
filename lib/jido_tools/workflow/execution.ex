@@ -2,6 +2,7 @@ defmodule Jido.Tools.Workflow.Execution do
   @moduledoc false
 
   alias Jido.Action.Error
+  alias Jido.Action.Result
   alias Jido.Exec
   alias Jido.Exec.Supervisors
   alias Jido.Instruction
@@ -93,6 +94,9 @@ defmodule Jido.Tools.Workflow.Execution do
     }
 
     case Exec.run(instruction) do
+      {:ok, %Result{data: data}} ->
+        {:ok, data}
+
       {:ok, result} ->
         {:ok, result}
 

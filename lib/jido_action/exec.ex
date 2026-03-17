@@ -40,6 +40,7 @@ defmodule Jido.Exec do
   use Private
 
   alias Jido.Action.Error
+  alias Jido.Action.Result
   alias Jido.Exec.Async
   alias Jido.Exec.Compensation
   alias Jido.Exec.Retry
@@ -84,7 +85,7 @@ defmodule Jido.Exec do
         }
 
   # Execution result types
-  @type exec_success :: {:ok, map()}
+  @type exec_success :: {:ok, map()} | {:ok, Result.t()}
   @type exec_success_dir :: {:ok, map(), any()}
   @type exec_error :: {:error, Exception.t()}
   @type exec_error_dir :: {:error, Exception.t(), any()}
@@ -119,6 +120,9 @@ defmodule Jido.Exec do
   ## Returns
 
   - `{:ok, result}` if the Action executes successfully.
+  - `{:ok, %Jido.Action.Result{}}` — when the action returns a `Result` struct.
+    The `data` field is validated against the output schema; `effects` and `content`
+    are preserved unchanged.
   - `{:error, reason}` if an error occurs during execution.
 
   ## Examples
@@ -645,6 +649,17 @@ defmodule Jido.Exec do
     rescue
       e ->
         handle_action_exception(e, __STACKTRACE__, action, opts)
+    end
+
+    # Handle Result struct — validate data, preserve effects and content
+    defp handle_action_result({:ok, %Result{data: data} = result}, action, log_level, opts) do
+      case validate_and_log_success(action, data, log_level, opts, nil) do
+        {:ok, validated_data} ->
+          {:ok, %Result{result | data: validated_data}}
+
+        {:error, _} = error ->
+          error
+      end
     end
 
     # Handle successful results with extra data

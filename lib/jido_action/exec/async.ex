@@ -8,6 +8,7 @@ defmodule Jido.Exec.Async do
   use Private
 
   alias Jido.Action.Error
+  alias Jido.Action.Result
   alias Jido.Exec.Supervisors
 
   require Logger
@@ -47,7 +48,7 @@ defmodule Jido.Exec.Async do
         }
 
   # Execution result types
-  @type exec_success :: {:ok, map()}
+  @type exec_success :: {:ok, map()} | {:ok, Result.t()}
   @type exec_success_dir :: {:ok, map(), any()}
   @type exec_error :: {:error, Exception.t()}
   @type exec_error_dir :: {:error, Exception.t(), any()}
@@ -114,6 +115,7 @@ defmodule Jido.Exec.Async do
   ## Returns
 
   - `{:ok, result}` if the Action executes successfully.
+  - `{:ok, %Jido.Action.Result{}}` — when the underlying action returns a `Result` struct.
   - `{:error, reason}` if an error occurs during execution or if the action times out.
   """
   @spec await(async_ref()) :: exec_result
